@@ -25,7 +25,7 @@ $terbaru = $db->query(
 
 $akses = $u['peran'] === 'admin'
     ? ['klien' => 'Data Klien', 'jasa' => 'Jenis Jasa', 'transaksi' => 'Transaksi', 'penawaran' => 'Penawaran Harga', 'invoice' => 'Invoice']
-    : ['invoice' => 'Invoice', 'laporan' => 'Laporan', 'pengguna' => 'Kelola Pengguna'];
+    : ['transaksi' => 'Transaksi', 'penawaran' => 'Penawaran Harga', 'invoice' => 'Invoice', 'laporan' => 'Laporan', 'pengguna' => 'Kelola Pengguna'];
 
 $judul = 'Dashboard';
 $aktif = 'dashboard';

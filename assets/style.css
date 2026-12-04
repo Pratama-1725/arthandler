@@ -144,6 +144,24 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .alert.info{background:#FEF1DC;border-color:#F7D19A;border-left-color:var(--oker);color:#6B4210}
 .hint{font-size:12px;color:var(--muted)}
 
+/* ------------------------------------------------------------ ikon ⓘ + bubble info menu (dipasang inc/footer.php) */
+.info-wrap{position:relative;display:inline-block;vertical-align:middle;margin-left:10px}
+.info-btn{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--teal);background:#fff;color:var(--teal);
+  font:italic 700 14px/1 Georgia,serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.info-btn:hover,.info-btn[aria-expanded="true"]{background:var(--teal);color:#fff}
+.info-btn:focus-visible{outline:2px solid var(--oker);outline-offset:2px}
+.info-bubble{position:absolute;top:calc(100% + 12px);left:-10px;z-index:50;width:340px;max-width:calc(100vw - 24px);
+  background:#fff;border:1px solid var(--line);border-top:3px solid var(--teal);border-radius:12px;padding:14px 16px;
+  box-shadow:0 14px 34px rgba(46,39,35,.18);font-family:var(--sans);font-size:13px;font-weight:400;line-height:1.5;color:var(--text);letter-spacing:0;text-align:left}
+.info-bubble[hidden]{display:none}
+.info-bubble::before{content:"";position:absolute;top:-11px;left:var(--panah,14px);width:0;height:0;border:8px solid transparent;border-top:0;border-bottom-color:var(--teal)}
+.info-bubble b{display:block;font-family:var(--serif);font-size:16px;color:var(--brown);margin-bottom:4px}
+.info-bubble p{margin:0 0 8px}
+.info-bubble small{display:block;font-weight:600;color:var(--brown);margin-bottom:2px}
+.info-bubble ul{margin:0;padding-left:18px}
+.info-bubble li{margin:2px 0}
+@media screen and (max-width:768px){.info-btn{width:28px;height:28px}.info-bubble{width:300px}}
+
 /* ------------------------------------------------------------ halaman login */
 /* Latar karya abstrak buatan sendiri: gradasi + "sapuan kuas" SVG inline (tanpa file gambar).
    Opsi foto: simpan foto di assets/login-bg.jpg, lalu tambahkan kelas "foto" pada <body class="login"> di login.php

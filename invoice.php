@@ -7,6 +7,12 @@ $db = db();
 $admin = $u['peran'] === 'admin';
 
 $label_status = ['belum_bayar' => 'Belum Bayar', 'sebagian' => 'Sebagian', 'lunas' => 'Lunas'];
+// Rekening tujuan pembayaran di cetakan invoice, dibaca dari .env (blok tidak tampil bila REKENING_NO kosong).
+$rekening = [
+    'bank' => $ENV['REKENING_BANK'] ?? '',
+    'no'   => $ENV['REKENING_NO'] ?? '',
+    'nama' => $ENV['REKENING_NAMA'] ?? '',
+];
 $kelas_status = ['belum_bayar' => 'danger', 'sebagian' => 'pending sebagian', 'lunas' => ''];
 
 /** Tanggal Y-m-d yang valid. */
@@ -248,6 +254,7 @@ if (isset($_GET['id'])) {
         'akhir'    => $_GET['akhir'] ?? date('Y-m-t'),
         'tempo'    => date('Y-m-d', strtotime('+14 days')),
         'trx'      => null,
+        'proses'   => 0,
         'galat'    => '',
     ];
     $daftar_klien = $db->query('SELECT id_klien, nama_klien FROM klien ORDER BY nama_klien')->fetchAll();
@@ -263,6 +270,13 @@ if (isset($_GET['id'])) {
             );
             $st->execute([$buat['id_klien'], $buat['awal'], $buat['akhir']]);
             $buat['trx'] = $st->fetchAll();
+            // Transaksi yang masih proses tidak bisa ditagih; beri tahu admin agar ditandai Selesai dulu.
+            $st = $db->prepare(
+                "SELECT COUNT(*) FROM transaksi WHERE id_klien = ? AND status = 'proses' AND id_invoice IS NULL
+                    AND tgl_transaksi BETWEEN ? AND ?"
+            );
+            $st->execute([$buat['id_klien'], $buat['awal'], $buat['akhir']]);
+            $buat['proses'] = (int) $st->fetchColumn();
         }
     }
 } else {
@@ -300,6 +314,10 @@ require __DIR__ . '/inc/header.php';
 .inv-sum div{background:var(--cream);border:1px solid var(--line);border-top:3px solid var(--oker);border-radius:12px;padding:12px 14px}
 .inv-sum small{color:var(--muted);font-size:12px}.inv-sum b{display:block;font-family:var(--serif);font-size:20px;color:var(--brown);margin-top:4px}
 .kop{border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:16px}.kop b{font-family:var(--serif);font-size:24px}
+.inv-rek{margin:16px 0 0;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;font-size:13px}
+.inv-ttd{margin-top:36px;justify-content:flex-end}.inv-ttd:not(.only-print){display:flex}
+.inv-ttd div{text-align:center;width:220px;font-size:13px}.inv-ttd .nama{display:block;margin-top:60px;border-top:1px solid #4E4841;padding-top:4px;font-weight:600}
+@media print{.inv-ttd{display:flex!important}.inv-rek{border-color:#999}}
 @media(max-width:620px){.inv-sum{grid-template-columns:1fr}}
 @media print{.inv-sum div{background:none;border:1px solid #999}.inv-sum b{color:#000}}
 </style>
@@ -328,13 +346,15 @@ require __DIR__ . '/inc/header.php';
       </table>
     </div>
     <table>
-      <thead><tr><th>No</th><th>Tanggal</th><th>Deskripsi</th><th class="num">Jumlah</th><th class="num">Total</th></tr></thead>
+      <thead><tr><th>No</th><th>Tanggal</th><th>Deskripsi</th><th class="num">Jumlah (orang/unit)</th><th class="num">Harga Satuan</th><th class="num">Total</th></tr></thead>
       <tbody>
       <?php foreach ($rincian as $n => $t): ?>
         <tr><td><?= $n + 1 ?></td><td><?= tanggal($t['tgl_transaksi']) ?></td><td><?= e($t['deskripsi']) ?></td>
-            <td class="num"><?= (int) $t['jumlah'] ?></td><td class="num"><?= rupiah($t['total']) ?></td></tr>
+            <td class="num"><?= (int) $t['jumlah'] ?></td>
+            <td class="num"><?= rupiah((float) $t['total'] / max(1, (int) $t['jumlah'])) ?></td>
+            <td class="num"><?= rupiah($t['total']) ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$rincian): ?><tr><td colspan="5" class="empty">Tidak ada rincian</td></tr><?php endif; ?>
+      <?php if (!$rincian): ?><tr><td colspan="6" class="empty">Tidak ada rincian</td></tr><?php endif; ?>
       </tbody>
     </table>
     <div class="inv-sum">
@@ -354,7 +374,12 @@ require __DIR__ . '/inc/header.php';
       <?php if (!$riwayat): ?><tr><td colspan="5" class="empty">Belum ada pembayaran</td></tr><?php endif; ?>
       </tbody>
     </table>
-    <p class="hint">Dibuat oleh <?= e($detail['nama_pembuat']) ?>.</p>
+    <?php if ($rekening['no'] !== ''): ?>
+      <div class="inv-rek"><b>Pembayaran ditransfer ke:</b><br>
+        <?= e($rekening['bank']) ?> · No. Rekening <b><?= e($rekening['no']) ?></b><?= $rekening['nama'] !== '' ? ' · a.n. ' . e($rekening['nama']) : '' ?></div>
+    <?php endif; ?>
+    <p class="hint no-print">Dibuat oleh <?= e($detail['nama_pembuat']) ?>.</p>
+    <div class="inv-ttd <?= $cetak ? '' : 'only-print' ?>"><div>Terima kasih.<br>Hormat kami,<span class="nama"><?= e($detail['nama_pembuat']) ?></span>ArtHandler</div></div>
 
     <div class="actions no-print" style="margin-top:15px">
       <?php if ($cetak): ?>
@@ -416,6 +441,10 @@ require __DIR__ . '/inc/header.php';
   </div>
 
   <?php if ($buat['trx'] !== null): ?>
+  <?php if ($buat['proses']): ?>
+    <div class="alert info">Ada <?= $buat['proses'] ?> transaksi berstatus proses pada periode ini yang belum dapat ditagih. Tandai Selesai dulu di menu
+      <a href="transaksi.php?klien=<?= (int) $buat['id_klien'] ?>&amp;status=proses">Transaksi</a>.</div>
+  <?php endif; ?>
   <div class="panel">
     <?php if (!$buat['trx']): ?>
       <div class="empty">Tidak ada transaksi yang dapat ditagih pada periode ini.</div>

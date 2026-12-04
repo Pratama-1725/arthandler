@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/inc/cek_sesi.php';
-wajib_login('admin');
+// Admin: kelola transaksi. Pemilik: hanya melihat (AB-11).
+$u = wajib_login('admin', 'pemilik');
+$admin = $u['peran'] === 'admin';
 $db = db();
 
 /** Tanggal format Y-m-d yang benar-benar ada di kalender. */
@@ -13,6 +15,10 @@ function trx_tanggal_valid(string $ymd): bool
 // ------------------------------------------------------------ simpan / selesai / hapus
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
+    if (!$admin) {
+        pesan('error', 'Pemilik hanya dapat melihat transaksi.');
+        arahkan('transaksi.php');
+    }
     $aksi = $_POST['aksi'] ?? '';
     $id = (int) ($_POST['id_transaksi'] ?? 0);
 
@@ -157,7 +163,9 @@ if ($cari !== '') {
 }
 
 $form = null;
-if (isset($_GET['edit'])) {
+if (!$admin) {
+    // Pemilik tidak membuka form tambah atau edit.
+} elseif (isset($_GET['edit'])) {
     $st = $db->prepare('SELECT * FROM transaksi WHERE id_transaksi = ?');
     $st->execute([(int) $_GET['edit']]);
     $form = $st->fetch() ?: null;
@@ -190,7 +198,9 @@ $aktif = 'transaksi';
 require __DIR__ . '/inc/header.php';
 ?>
 <h1>Transaksi</h1>
-<p class="subtitle">Catat transaksi klien per tanggal; total otomatis dari tarif × jumlah atau nominal custom. Transaksi yang sudah ditagih di invoice terkunci.</p>
+<p class="subtitle"><?= $admin
+    ? 'Catat transaksi klien per tanggal; total otomatis dari tarif × jumlah atau nominal custom. Transaksi yang sudah ditagih di invoice terkunci.'
+    : 'Daftar transaksi klien per tanggal beserta status dan penagihannya (hanya lihat).' ?></p>
 
 <?php if ($form): ?>
 <div class="panel">
@@ -270,11 +280,11 @@ require __DIR__ . '/inc/header.php';
     <button class="btn secondary" type="submit">Terapkan</button>
     <a class="btn purple" href="<?= e($qs(['urut' => 'tanggal'])) ?>">Urutkan Tanggal (Bubble Sort)</a>
     <a class="btn purple" href="<?= e($qs(['urut' => 'total'])) ?>">Urutkan Total Terbesar (Bubble Sort)</a>
-    <a class="btn" href="transaksi.php?tambah=1">+ Tambah Transaksi</a>
+    <?php if ($admin): ?><a class="btn" href="transaksi.php?tambah=1">+ Tambah Transaksi</a><?php endif; ?>
     <?php if ($urut !== '' || $cari !== '' || $fKlien || $fStatus !== ''): ?><a class="btn secondary" href="transaksi.php">Reset</a><?php endif; ?>
   </form>
   <table>
-    <thead><tr><th>ID</th><th>Tanggal</th><th>Klien</th><th>Deskripsi</th><th class="num">Jumlah</th><th class="num">Total</th><th>Status</th><th>Aksi</th></tr></thead>
+    <thead><tr><th>ID</th><th>Tanggal</th><th>Klien</th><th>Deskripsi</th><th class="num">Jumlah</th><th class="num">Total</th><th>Status</th><?php if ($admin): ?><th>Aksi</th><?php endif; ?></tr></thead>
     <tbody>
     <?php foreach ($data as $t): $kunci = $t['id_invoice'] !== null; ?>
       <tr>
@@ -288,6 +298,7 @@ require __DIR__ . '/inc/header.php';
           <span class="badge <?= $t['status'] === 'proses' ? 'pending' : '' ?>"><?= $t['status'] === 'proses' ? 'Proses' : 'Selesai' ?></span>
           <?php if ($kunci): ?><span class="badge info">Ditagih</span><?php endif; ?>
         </td>
+        <?php if ($admin): ?>
         <td>
           <?php if ($kunci): ?>
             <span class="hint">Terkunci (sudah di invoice)</span>
@@ -305,12 +316,13 @@ require __DIR__ . '/inc/header.php';
             </form>
           <?php endif; ?>
         </td>
+        <?php endif; ?>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$data): ?><tr><td colspan="8" class="empty">Data tidak ditemukan</td></tr><?php endif; ?>
+    <?php if (!$data): ?><tr><td colspan="<?= $admin ? 8 : 7 ?>" class="empty">Data tidak ditemukan</td></tr><?php endif; ?>
     </tbody>
     <?php if ($data): ?>
-    <tfoot><tr><td colspan="5" class="num"><b>Total (<?= count($data) ?> transaksi)</b></td><td class="num"><b><?= rupiah($total_tampil) ?></b></td><td colspan="2"></td></tr></tfoot>
+    <tfoot><tr><td colspan="5" class="num"><b>Total (<?= count($data) ?> transaksi)</b></td><td class="num"><b><?= rupiah($total_tampil) ?></b></td><td colspan="<?= $admin ? 2 : 1 ?>"></td></tr></tfoot>
     <?php endif; ?>
   </table>
 </div>

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/inc/cek_sesi.php';
-wajib_login('admin');
+$u = wajib_login('admin', 'pemilik');
+$admin = $u['peran'] === 'admin';
 require_once __DIR__ . '/penawaran_fungsi.php';
 $db = db();
 
@@ -49,7 +50,7 @@ require __DIR__ . '/inc/header.php';
   <div class="actions" style="margin-top:15px">
     <a class="btn secondary" href="penawaran.php">Kembali</a>
     <a class="btn dark" href="penawaran_cetak.php?id=<?= $id ?>&amp;auto=1" target="_blank">Cetak</a>
-    <?php if ($p['status'] === 'menunggu'): ?>
+    <?php if ($admin && $p['status'] === 'menunggu'): ?>
       <form class="inline" method="post" action="penawaran.php" onsubmit="return confirm('Setujui penawaran? Rincian akan dicatat sebagai transaksi.')">
         <?= input_csrf() ?><input type="hidden" name="aksi" value="setujui"><input type="hidden" name="dari" value="detail"><input type="hidden" name="id_penawaran" value="<?= $id ?>">
         <button class="btn green" type="submit">Setujui</button>
@@ -59,7 +60,7 @@ require __DIR__ . '/inc/header.php';
         <button class="btn orange" type="submit">Tolak</button>
       </form>
     <?php endif; ?>
-    <?php if ($p['status'] !== 'disetujui'): ?>
+    <?php if ($admin && $p['status'] !== 'disetujui'): ?>
       <a class="btn" href="penawaran_form.php?id=<?= $id ?>"><?= $p['status'] === 'ditolak' ? 'Revisi &amp; Ajukan Ulang' : 'Edit' ?></a>
       <form class="inline" method="post" action="penawaran.php" onsubmit="return confirm('Hapus penawaran?')">
         <?= input_csrf() ?><input type="hidden" name="aksi" value="hapus"><input type="hidden" name="id_penawaran" value="<?= $id ?>">

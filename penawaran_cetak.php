@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/cek_sesi.php';
-wajib_login('admin');
+wajib_login('admin', 'pemilik');
 require_once __DIR__ . '/penawaran_fungsi.php';
 $db = db();
 
@@ -18,6 +18,7 @@ $rinci = pnw_detail($db, $id);
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Penawaran <?= e($p['no_penawaran']) ?> · ArtHandler</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo-mark.svg">
 <style>
   @font-face{font-family:"Playfair Display";font-style:normal;font-weight:700;font-display:swap;src:url("assets/fonts/PlayfairDisplay-700.woff2") format("woff2")}
   @font-face{font-family:"Playfair Display";font-style:italic;font-weight:700;font-display:swap;src:url("assets/fonts/PlayfairDisplay-700i.woff2") format("woff2")}
@@ -63,7 +64,7 @@ $rinci = pnw_detail($db, $id);
   </div>
   <p>Dengan hormat, bersama ini kami sampaikan penawaran harga sebagai berikut:</p>
   <table class="rinci">
-    <thead><tr><th style="width:40px">No</th><th>Deskripsi</th><th class="num" style="width:70px">Jumlah</th><th class="num" style="width:130px">Harga Satuan</th><th class="num" style="width:140px">Subtotal</th></tr></thead>
+    <thead><tr><th style="width:40px">No</th><th>Deskripsi</th><th class="num" style="width:90px">Jumlah (orang/unit)</th><th class="num" style="width:130px">Harga Satuan</th><th class="num" style="width:140px">Subtotal</th></tr></thead>
     <tbody>
     <?php foreach ($rinci as $n => $d): ?>
       <tr><td><?= $n + 1 ?></td><td><?= e($d['deskripsi']) ?></td><td class="num"><?= (int) $d['jumlah'] ?></td>

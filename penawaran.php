@@ -1,12 +1,18 @@
 <?php
 require_once __DIR__ . '/inc/cek_sesi.php';
-wajib_login('admin');
+// Admin: kelola penawaran. Pemilik: hanya melihat dan mencetak (AB-11).
+$u = wajib_login('admin', 'pemilik');
+$admin = $u['peran'] === 'admin';
 require_once __DIR__ . '/penawaran_fungsi.php';
 $db = db();
 
 // ------------------------------------------------------------ setujui / tolak / hapus
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
+    if (!$admin) {
+        pesan('error', 'Pemilik hanya dapat melihat penawaran.');
+        arahkan('penawaran.php');
+    }
     $aksi = $_POST['aksi'] ?? '';
     $id = (int) ($_POST['id_penawaran'] ?? 0);
     $kembali = ($_POST['dari'] ?? '') === 'detail' && $aksi !== 'hapus' ? "penawaran_detail.php?id=$id" : 'penawaran.php';
@@ -78,12 +84,16 @@ $aktif = 'penawaran';
 require __DIR__ . '/inc/header.php';
 ?>
 <h1>Penawaran Harga</h1>
-<p class="subtitle">Susun penawaran berisi rincian jasa dan material. Penawaran disetujui menjadi transaksi berstatus proses; penawaran ditolak dapat direvisi dan diajukan kembali.</p>
+<p class="subtitle"><?= $admin
+    ? 'Susun penawaran berisi rincian jasa dan material. Penawaran disetujui menjadi transaksi berstatus proses; penawaran ditolak dapat direvisi dan diajukan kembali.'
+    : 'Daftar penawaran harga ke klien beserta statusnya (hanya lihat dan cetak).' ?></p>
 
 <div class="panel">
+  <?php if ($admin): ?>
   <div class="toolbar">
     <a class="btn" href="penawaran_form.php">+ Buat Penawaran</a>
   </div>
+  <?php endif; ?>
   <table>
     <thead><tr><th>No. Penawaran</th><th>Klien</th><th>Tanggal</th><th class="num">Item</th><th class="num">Total</th><th>Status</th><th>Aksi</th></tr></thead>
     <tbody>
@@ -98,7 +108,7 @@ require __DIR__ . '/inc/header.php';
         <td>
           <a class="btn secondary sm" href="penawaran_detail.php?id=<?= $id ?>">Detail</a>
           <a class="btn dark sm" href="penawaran_cetak.php?id=<?= $id ?>&amp;auto=1" target="_blank">Cetak</a>
-          <?php if ($p['status'] === 'menunggu'): ?>
+          <?php if ($admin && $p['status'] === 'menunggu'): ?>
             <form class="inline" method="post" onsubmit="return confirm('Setujui penawaran? Rincian akan dicatat sebagai transaksi.')">
               <?= input_csrf() ?><input type="hidden" name="aksi" value="setujui"><input type="hidden" name="id_penawaran" value="<?= $id ?>">
               <button class="btn green sm" type="submit">Setujui</button>
@@ -108,7 +118,7 @@ require __DIR__ . '/inc/header.php';
               <button class="btn orange sm" type="submit">Tolak</button>
             </form>
           <?php endif; ?>
-          <?php if ($p['status'] !== 'disetujui'): ?>
+          <?php if ($admin && $p['status'] !== 'disetujui'): ?>
             <a class="btn sm" href="penawaran_form.php?id=<?= $id ?>"><?= $p['status'] === 'ditolak' ? 'Revisi' : 'Edit' ?></a>
             <form class="inline" method="post" onsubmit="return confirm('Hapus penawaran?')">
               <?= input_csrf() ?><input type="hidden" name="aksi" value="hapus"><input type="hidden" name="id_penawaran" value="<?= $id ?>">
